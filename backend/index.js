@@ -4,11 +4,16 @@ const express = require("express");
 const mongoose = require("mongoose");
 const bodyParser = require("body-parser");
 const cors = require("cors");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 const { HoldingsModel } = require("./model/HoldingsModel");
 
 const { PositionsModel } = require("./model/PositionsModel");
 const { OrdersModel } = require("./model/OrdersModel");
+const { UserModel } = require("./model/UserModel");
+const { FundsModel } = require("./model/FundsModel");
+const { requireAuth } = require("./middleware/auth");
 
 const PORT = process.env.PORT || 3002;
 const uri = process.env.MONGO_URL;
@@ -187,18 +192,157 @@ app.use(bodyParser.json());
 //   res.send("Done!");
 // });
 
-app.get("/allHoldings", async (req, res) => {
-  let allHoldings = await HoldingsModel.find({});
+app.post("/signup", async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: "Name, email, and password are required" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters" });
+    }
+
+    const existing = await UserModel.findOne({ email: email.toLowerCase() });
+    if (existing) {
+      return res.status(409).json({ error: "An account with that email already exists" });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = new UserModel({ name, email, password: passwordHash });
+    await user.save();
+
+    // Every new account starts with a demo cash balance so Funds isn't empty/undefined.
+    await FundsModel.create({ userId: user._id });
+
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+
+    res.status(201).json({ token, name: user.name, email: user.email });
+  } catch (err) {
+    res.status(500).json({ error: "Signup failed" });
+  }
+});
+
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
+
+    const user = await UserModel.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+
+    res.json({ token, name: user.name, email: user.email });
+  } catch (err) {
+    res.status(500).json({ error: "Login failed" });
+  }
+});
+
+app.get("/me", requireAuth, async (req, res) => {
+  const user = await UserModel.findById(req.userId).select("name email");
+  if (!user) return res.status(404).json({ error: "User not found" });
+  res.json(user);
+});
+
+app.get("/allHoldings", requireAuth, async (req, res) => {
+  let allHoldings = await HoldingsModel.find({ userId: req.userId });
   res.json(allHoldings);
 });
 
-app.get("/allPositions", async (req, res) => {
-  let allPositions = await PositionsModel.find({});
+app.get("/allPositions", requireAuth, async (req, res) => {
+  let allPositions = await PositionsModel.find({ userId: req.userId });
   res.json(allPositions);
 });
 
-app.post("/newOrder", async (req, res) => {
+// Margin used is derived live from open positions, never stored, so it can't
+// go stale relative to the actual positions a user holds.
+async function getFundsSummary(userId) {
+  let funds = await FundsModel.findOne({ userId });
+  if (!funds) {
+    funds = await FundsModel.create({ userId });
+  }
+
+  const positions = await PositionsModel.find({ userId });
+  const usedMargin = positions.reduce((sum, p) => sum + p.avg * p.qty, 0);
+  const availableMargin = funds.balance - usedMargin;
+
+  return {
+    balance: funds.balance,
+    usedMargin,
+    availableMargin,
+  };
+}
+
+app.get("/funds", requireAuth, async (req, res) => {
+  try {
+    const summary = await getFundsSummary(req.userId);
+    res.json(summary);
+  } catch (err) {
+    res.status(500).json({ error: "Could not load funds" });
+  }
+});
+
+app.post("/funds/add", requireAuth, async (req, res) => {
+  try {
+    const amount = Number(req.body.amount);
+    if (!amount || amount <= 0) {
+      return res.status(400).json({ error: "Enter an amount greater than 0" });
+    }
+
+    let funds = await FundsModel.findOne({ userId: req.userId });
+    if (!funds) funds = await FundsModel.create({ userId: req.userId, balance: 0 });
+
+    funds.balance += amount;
+    await funds.save();
+
+    const summary = await getFundsSummary(req.userId);
+    res.json(summary);
+  } catch (err) {
+    res.status(500).json({ error: "Could not add funds" });
+  }
+});
+
+app.post("/funds/withdraw", requireAuth, async (req, res) => {
+  try {
+    const amount = Number(req.body.amount);
+    if (!amount || amount <= 0) {
+      return res.status(400).json({ error: "Enter an amount greater than 0" });
+    }
+
+    const summary = await getFundsSummary(req.userId);
+    if (amount > summary.availableMargin) {
+      return res.status(400).json({ error: "Withdrawal exceeds available margin" });
+    }
+
+    const funds = await FundsModel.findOne({ userId: req.userId });
+    funds.balance -= amount;
+    await funds.save();
+
+    const updated = await getFundsSummary(req.userId);
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: "Could not withdraw funds" });
+  }
+});
+
+app.post("/newOrder", requireAuth, async (req, res) => {
   let newOrder = new OrdersModel({
+    userId: req.userId,
     name: req.body.name,
     qty: req.body.qty,
     price: req.body.price,
