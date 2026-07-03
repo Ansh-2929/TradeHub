@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import axios, { all } from "axios";
+import api from "../api";
 import { VerticalGraph } from "./VerticalGraph";
 
 // import { holdings } from "../data/data";
@@ -8,7 +8,7 @@ const Holdings = () => {
   const [allHoldings, setAllHoldings] = useState([]);
 
   useEffect(() => {
-    axios.get("http://localhost:3002/allHoldings").then((res) => {
+    api.get("/allHoldings").then((res) => {
       // console.log(res.data);
       setAllHoldings(res.data);
     });
@@ -43,6 +43,22 @@ const Holdings = () => {
   //     },
   //   ],
   // };
+
+  const totalInvestment = allHoldings.reduce(
+    (sum, stock) => sum + stock.avg * stock.qty,
+    0
+  );
+  const totalCurrentValue = allHoldings.reduce(
+    (sum, stock) => sum + stock.price * stock.qty,
+    0
+  );
+  const totalPnL = totalCurrentValue - totalInvestment;
+  const pnlPercent =
+    totalInvestment > 0 ? (totalPnL / totalInvestment) * 100 : 0;
+  const pnlClass = totalPnL >= 0 ? "profit" : "loss";
+
+  const formatMoney = (n) =>
+    n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <>
@@ -85,24 +101,28 @@ const Holdings = () => {
         </table>
       </div>
 
-      <div className="row">
-        <div className="col">
-          <h5>
-            29,875.<span>55</span>{" "}
-          </h5>
-          <p>Total investment</p>
+      {allHoldings.length === 0 ? (
+        <p style={{ padding: "20px 0", color: "#666" }}>
+          You don't have any holdings yet.
+        </p>
+      ) : (
+        <div className="row">
+          <div className="col">
+            <h5>{formatMoney(totalInvestment)}</h5>
+            <p>Total investment</p>
+          </div>
+          <div className="col">
+            <h5>{formatMoney(totalCurrentValue)}</h5>
+            <p>Current value</p>
+          </div>
+          <div className="col">
+            <h5 className={pnlClass}>
+              {formatMoney(totalPnL)} ({pnlPercent.toFixed(2)}%)
+            </h5>
+            <p>P&L</p>
+          </div>
         </div>
-        <div className="col">
-          <h5>
-            31,428.<span>95</span>{" "}
-          </h5>
-          <p>Current value</p>
-        </div>
-        <div className="col">
-          <h5>1,553.40 (+5.20%)</h5>
-          <p>P&L</p>
-        </div>
-      </div>
+      )}
       <VerticalGraph data={data} />
     </>
   );
