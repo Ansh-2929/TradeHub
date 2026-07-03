@@ -1,39 +1,53 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
 function Pricing() {
   return (
-    <div className="container">
-      <div className="row">
-        <div className="col-4">
-          <h1 className="mb-3 fs-2">Unbeatable pricing</h1>
-          <p>
-            We pioneered the concept of discount broking and price transparency
-            in India. Flat fees and no hidden charges.
+    <section className="th-section th-section-alt">
+      <div className="wrap th-pricing-grid">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="eyebrow">Pricing</div>
+          <h2 style={{ fontSize: "2rem", marginBottom: 10 }}>
+            Unbeatable, transparent pricing
+          </h2>
+          <p style={{ marginBottom: 20 }}>
+            Flat fees, no hidden charges — pricing you can compute in your
+            head before you place a trade.
           </p>
-          <a href="" style={{ textDecoration: "none" }}>
-            See Pricing{" "}
-            <i class="fa fa-long-arrow-right" aria-hidden="true"></i>
-          </a>
-        </div>
-        <div className="col-2"></div>
-        <div className="col-6  mb-5">
-          <div className="row text-center">
-            <div className="col p-3 border">
-              <h1 className="mb-3">₹0</h1>
-              <p>
-                Free equity delivery and
-                <br />
-                direct mutual funds
-              </p>
-            </div>
-            <div className="col p-3 border">
-              <h1 className="mb-3">₹20</h1>
-              <p>Intraday and F&O</p>
-            </div>
+          <Link to="/pricing" className="link-arrow">
+            See full pricing <ArrowRight size={16} />
+          </Link>
+        </motion.div>
+
+        <motion.div
+          className="th-price-cards"
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+        >
+          <div className="th-price-card">
+            <div className="amount">₹0</div>
+            <p>
+              Free equity delivery and
+              <br />
+              direct mutual funds
+            </p>
           </div>
-        </div>
+          <div className="th-price-card">
+            <div className="amount">₹20</div>
+            <p>Intraday and F&amp;O, flat per order</p>
+          </div>
+        </motion.div>
       </div>
-    </div>
+    </section>
   );
 }
 

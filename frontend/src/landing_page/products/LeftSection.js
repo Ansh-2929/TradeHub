@@ -1,4 +1,6 @@
 import React from "react";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
 function LeftSection({
   imageURL,
@@ -10,34 +12,37 @@ function LeftSection({
   appStore,
 }) {
   return (
-    <div className="container mt-5">
-      <div className="row">
-        <div className="col-6">
-          <img src={imageURL} />
+    <motion.div
+      className="th-product-row"
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.5 }}
+    >
+      <div className="th-product-media">
+        <img src={imageURL} alt={productName} />
+      </div>
+      <div>
+        <h2>{productName}</h2>
+        <p>{productDesription}</p>
+        <div className="th-product-actions">
+          <a href={tryDemo || "#"} className="btn-th btn-th-primary">
+            Try demo <ArrowRight size={16} />
+          </a>
+          <a href={learnMore || "#"} className="link-arrow">
+            Learn more <ArrowRight size={16} />
+          </a>
         </div>
-        <div className="col-6 p-5 mt-5">
-          <h1>{productName}</h1>
-          <p>{productDesription}</p>
-          <div>
-            <a href={tryDemo}>Try Demo</a>
-            <a href={learnMore} style={{ marginLeft: "50px" }}>
-              Learn More
-            </a>
-          </div>
-          <div className="mt-3">
-            <a href={googlePlay}>
-              <img src="media/images/googlePlayBadge.svg" />
-            </a>
-            <a href={appStore}>
-              <img
-                src="media/images/appstoreBadge.svg"
-                style={{ marginLeft: "50px" }}
-              />
-            </a>
-          </div>
+        <div className="th-badges">
+          <a href={googlePlay || "#"}>
+            <img src="media/images/googlePlayBadge.svg" alt="Get it on Google Play" />
+          </a>
+          <a href={appStore || "#"}>
+            <img src="media/images/appstoreBadge.svg" alt="Download on the App Store" />
+          </a>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

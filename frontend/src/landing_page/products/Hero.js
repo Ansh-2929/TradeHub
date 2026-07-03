@@ -1,21 +1,26 @@
 import React from "react";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
 function Hero() {
   return (
-    <div className="container border-bottom mb-5">
-      <div className="text-center mt-5 p-3">
-        <h1>Technology</h1>
-        <h3 className="text-muted mt-3 fs-4">
-          Sleek, modern and intuitive trading platforms
-        </h3>
-        <p className="mt-3 mb-5">
-          Check out our{" "}
-          <a href="" style={{ textDecoration: "none" }}>
-            investment offerings{" "}
-            <i class="fa fa-long-arrow-right" aria-hidden="true"></i>
-          </a>
+    <div className="th-page-hero">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="eyebrow" style={{ justifyContent: "center" }}>Technology</div>
+        <h1>Sleek, modern, intuitive trading platforms</h1>
+        <p className="lead">
+          Five products, one account. Built to feel fast and get out of your way.
         </p>
-      </div>
+        <div style={{ marginTop: 22 }}>
+          <a href="#products" className="link-arrow" style={{ display: "inline-flex", justifyContent: "center" }}>
+            See investment offerings <ArrowRight size={16} />
+          </a>
+        </div>
+      </motion.div>
     </div>
   );
 }

@@ -1,22 +1,31 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
 function OpenAccount() {
   return (
-    <div className="container p-5 mb-5">
-      <div className="row text-center">
-        <h1 className="mt-5">Open a Zerodha account</h1>
+    <section className="th-section">
+      <motion.div
+        className="th-cta"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.55 }}
+      >
+        <div className="eyebrow" style={{ justifyContent: "center" }}>
+          Takes under 5 minutes
+        </div>
+        <h2>Open a TradeHub account</h2>
         <p>
-          Modern platforms and apps, ₹0 investments, and flat ₹20 intraday and
-          F&O trades.
+          Modern platforms and apps, ₹0 investments, and a flat ₹20 on
+          intraday and F&amp;O trades.
         </p>
-        <button
-          className="p-2 btn btn-primary fs-5 mb-5"
-          style={{ width: "20%", margin: "0 auto" }}
-        >
-          Sign up Now
-        </button>
-      </div>
-    </div>
+        <Link to="/signup" className="btn-th btn-th-primary">
+          Sign up now <ArrowRight size={16} />
+        </Link>
+      </motion.div>
+    </section>
   );
 }
 
